@@ -465,15 +465,17 @@ function logCurrentIntent(state) {
   log(state, 'boss', `${BOSS_DEF.name}本回合意图：${intent.name} ${intent.damage}，目标：${targetName}${tieText}。`);
 }
 
-/** 治愈呼噜的自动目标：存活且固定生命值最低的猫；并列按队列顺序。 */
+/**
+ * 治愈呼噜的自动目标（最新规则）：
+ * 存活猫按固定生命值从低到高排序（并列按 橘猫战士 → 黑猫刺客 → 白猫祭司），
+ * 依次跳过满血目标：给“血量最低”的单位加血；若最低者满血则给倒数第二，
+ * 若倒数第二也满血则给第三个；只有所有存活单位都满血时才返回 null（该卡牌失效）。
+ */
 function getHealTarget(state) {
   const cats = livingCats(state);
   if (!cats.length) return null;
-  let best = cats[0];
-  for (const cat of cats.slice(1)) {
-    if (cat.hp < best.hp) best = cat;
-  }
-  return best;
+  const sorted = [...cats].sort((a, b) => a.hp - b.hp);
+  return sorted.find((cat) => cat.hp < cat.maxHp) ?? null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -525,6 +527,7 @@ function previewCardDamage(state, defId) {
 function previewHealAmount(state, defId) {
   const def = typeof defId === 'string' ? CARD_DEFS[defId] : defId;
   if (!def || def.kind !== 'heal') return 0;
+  if (!getHealTarget(state)) return 0;
   const white = getCat(state, 'white');
   return def.heal + (white && white.alive ? RULES.PRIEST_BONUS : 0);
 }
@@ -705,6 +708,9 @@ function canPlayCard(state, uid, targetCatId = null) {
     const target = getCat(state, targetCatId);
     if (!target) return { ok: false, error: '请选择一只存活的猫作为目标。' };
     if (!target.alive) return { ok: false, error: '倒下的猫不能成为目标。' };
+  }
+  if (def.kind === 'heal' && !getHealTarget(state)) {
+    return { ok: false, error: '所有存活单位都处于满血状态，治愈呼噜失效。' };
   }
   return { ok: true, def };
 }
@@ -1284,6 +1290,9 @@ function previewInfo(def) {
   if (def.kind === 'shield') {
     return { text: `护盾 +${def.shield}`, cls: '' };
   }
+  if (!getHealTarget(state)) {
+    return { text: '已失效（全员满血）', cls: 'is-unaffordable' };
+  }
   const amount = previewHealAmount(state, def.id);
   const white = getCat(state, 'white');
   return { text: `恢复 ${amount}`, cls: white && white.alive ? 'is-buffed' : '' };
@@ -1295,14 +1304,15 @@ function cardHtml(uid, index, isDealt) {
   const info = previewInfo(def);
   const selected = ui.selectedUid === uid;
   const affordable = state.energy >= def.cost;
+  const unusable = def.kind === 'heal' && !getHealTarget(state);
   const interactive = state.phase === 'player' && !state.result && !ui.busy;
   const classes = ['card'];
   if (selected) classes.push('is-selected');
-  if (!affordable) classes.push('is-unaffordable');
+  if (!affordable || unusable) classes.push('is-unaffordable');
   if (isDealt) classes.push('is-dealt');
-  const aria = `${def.name}，费用 ${def.cost}，类型${def.typeLabel}，${KIND_NAME[def.kind]}牌。${def.description} 当前预览：${info.text}。${affordable ? '' : '能量不足。'}${selected ? '已选中，请选择一个目标。' : ''}`;
+  const aria = `${def.name}，费用 ${def.cost}，类型${def.typeLabel}，${KIND_NAME[def.kind]}牌。${def.description} 当前预览：${info.text}。${unusable ? '全员满血，已失效。' : ''}${!unusable && !affordable ? '能量不足。' : ''}${selected ? '已选中，请选择一个目标。' : ''}`;
   return `
-    <button type="button" class="${classes.join(' ')}" data-uid="${uid}" data-def="${def.id}" data-element="${def.element}" data-kind="${def.kind}" style="--i:${index}" aria-label="${escapeHtml(aria)}" ${def.target === 'cat' ? `aria-pressed="${selected}"` : ''} ${interactive && !affordable ? 'aria-disabled="true"' : ''} ${interactive ? '' : 'disabled'}>
+    <button type="button" class="${classes.join(' ')}" data-uid="${uid}" data-def="${def.id}" data-element="${def.element}" data-kind="${def.kind}" style="--i:${index}" aria-label="${escapeHtml(aria)}" ${def.target === 'cat' ? `aria-pressed="${selected}"` : ''} ${interactive && (!affordable || unusable) ? 'aria-disabled="true"' : ''} ${interactive ? '' : 'disabled'}>
       <span class="card-cost" aria-hidden="true">${def.cost}</span>
       <span class="card-type">${def.typeLabel}</span>
       <span class="card-name">${def.name}</span>
