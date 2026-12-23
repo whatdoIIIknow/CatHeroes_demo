@@ -369,8 +369,32 @@ button:focus-visible {
 .cat-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
+}
+
+/* 角色头像圆章：去掉纸底后放入深色圆底，取角色强调色做细环，紧挨名字左侧 */
+.cat-avatar {
+  flex: none;
+  display: inline-flex;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin-right: 1px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.cat-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cat-row.is-dead .cat-avatar img {
+  filter: grayscale(0.85) brightness(0.62);
+  opacity: 0.75;
 }
 
 .cat-name {
@@ -537,6 +561,25 @@ button:focus-visible {
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+/* Boss 头像圆章：比猫略大，位于风元素标与 Boss 名称之间 */
+.boss-avatar {
+  flex: none;
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin-left: 1px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.38));
+}
+
+.boss-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .element-badge {

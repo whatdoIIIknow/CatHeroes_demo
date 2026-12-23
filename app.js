@@ -1260,7 +1260,7 @@ function renderCats() {
     return `
       <button type="button" class="${classes.join(' ')}" data-cat="${cat.id}" aria-label="${escapeHtml(aria)}" ${targeting && cat.alive ? '' : 'disabled'}>
         <span class="cat-main">
-          <span class="cat-head"><span class="cat-name">${catDef.name}</span><span class="cat-role">${catDef.role}</span></span>
+          <span class="cat-head"><span class="cat-avatar" aria-hidden="true"><img src="assets/portraits/${cat.id}.png" alt=""></span><span class="cat-name">${catDef.name}</span><span class="cat-role">${catDef.role}</span></span>
           <span class="cat-hp-row">
             <span class="hp-bar" role="progressbar" aria-label="${catDef.name}生命" aria-valuemin="0" aria-valuemax="${cat.maxHp}" aria-valuenow="${cat.hp}">
               <span class="hp-fill ${hpFillClass(pct)}" style="width:${pct}%"></span>
