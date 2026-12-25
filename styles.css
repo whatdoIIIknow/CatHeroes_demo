@@ -190,6 +190,8 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   width: 100%;
+  /* 桌面端始终锁定视口高度（低高度/系统缩放同样适用），
+     战斗日志在 .log 内部滚动，内容增加不会把整页撑长。 */
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
@@ -1530,18 +1532,6 @@ dialog.result-dialog::backdrop {
 
   .end-turn-btn strong {
     font-size: 17px;
-  }
-}
-
-@media (min-width: 1001px) and (max-height: 660px) {
-  .game-screen {
-    height: auto;
-    min-height: 100dvh;
-    overflow: visible;
-  }
-
-  .battlefield {
-    min-height: 390px;
   }
 }
 
